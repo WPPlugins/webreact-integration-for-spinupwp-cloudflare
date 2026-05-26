@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Webreact integration for SpinupWP and Cloudflare
  * Description: Integrates SpinupWP with Cloudflare for cache purging.
- * Version: 1.0.0
+ * Version: 1.1.0
  * Author: Webreact
  * License: GPL2
  * Text Domain: webreact-integration-for-spinupwp-cloudflare
