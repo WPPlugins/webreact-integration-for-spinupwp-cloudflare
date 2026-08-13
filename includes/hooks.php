@@ -5,17 +5,34 @@ if (!defined('ABSPATH')) {
 }
 
 /**
+ * Build the Cloudflare service when automatic purging is enabled.
+ *
+ * @return SpinupwpCf_Cloudflare_Service|null Null when purging is switched off.
+ */
+function spinupwp_cf_auto_purge_service(): ?SpinupwpCf_Cloudflare_Service
+{
+    $settings = SpinupwpCf_Settings_DTO::from_options();
+
+    if (!$settings->purge_enabled) {
+        return null;
+    }
+
+    return new SpinupwpCf_Cloudflare_Service($settings);
+}
+
+/**
  * Purge the entire Cloudflare zone cache when a SpinupWP site is purged.
  *
  * @param mixed $result
  * @return void
  */
 add_action('spinupwp_site_purged', function ($result) {
-    $settings = SpinupwpCf_Settings_DTO::from_options();
-    if (!$settings->purge_enabled) {
+    $service = spinupwp_cf_auto_purge_service();
+
+    if (!$service) {
         return;
     }
-    $service = new SpinupwpCf_Cloudflare_Service($settings);
+
     $service->purge_zone();
 });
 
@@ -27,22 +44,24 @@ add_action('spinupwp_site_purged', function ($result) {
  * @return void
  */
 add_action('spinupwp_post_purged', function ($post, $result) {
-    $settings = SpinupwpCf_Settings_DTO::from_options();
-    if (!$settings->purge_enabled) {
+    $service = spinupwp_cf_auto_purge_service();
+
+    if (!$service) {
         return;
     }
-    $service = new SpinupwpCf_Cloudflare_Service($settings);
+
     $urls = [];
+
     if (is_object($post) && isset($post->ID)) {
         $urls[] = get_permalink($post->ID);
     }
-    if (isset($result['urls']) && is_array($result['urls'])) {
+
+    if (is_array($result) && isset($result['urls']) && is_array($result['urls'])) {
         $urls = array_merge($urls, $result['urls']);
     }
-    $urls = array_filter(array_unique($urls));
-    if ($urls) {
-        $service->purge_urls($urls);
-    }
+
+    // purge_urls() filters empties and duplicates, and no-ops on an empty list.
+    $service->purge_urls($urls);
 }, 10, 2);
 
 /**
@@ -53,12 +72,11 @@ add_action('spinupwp_post_purged', function ($post, $result) {
  * @return void
  */
 add_action('spinupwp_url_purged', function ($url, $deleted) {
-    $settings = SpinupwpCf_Settings_DTO::from_options();
-    if (!$settings->purge_enabled) {
+    $service = spinupwp_cf_auto_purge_service();
+
+    if (!$service) {
         return;
     }
-    $service = new SpinupwpCf_Cloudflare_Service($settings);
-    if ($url) {
-        $service->purge_urls([$url]);
-    }
+
+    $service->purge_urls([$url]);
 }, 10, 2);

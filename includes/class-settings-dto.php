@@ -5,6 +5,11 @@
  *
  * @psalm-immutable
  */
+
+if (!defined('ABSPATH')) {
+    exit;
+}
+
 final class SpinupwpCf_Settings_DTO
 {
     /** @var string */
@@ -34,7 +39,7 @@ final class SpinupwpCf_Settings_DTO
         $this->email = (string) $email;
         $this->api_key = (string) $api_key;
         $this->api_token = (string) $api_token;
-        $this->auth_type = (string) $auth_type;
+        $this->auth_type = self::normalize_auth_type($auth_type);
         $this->purge_enabled = (bool) $purge_enabled;
     }
 
@@ -62,5 +67,20 @@ final class SpinupwpCf_Settings_DTO
             $auth_type,
             (bool) get_option('spinupwp_cf_purge_enabled', false)
         );
+    }
+
+    /**
+     * Reduce an auth type to one of the two supported values.
+     *
+     * Anything other than the legacy key mode resolves to the recommended
+     * token mode, so an empty or unexpected option can never leave the plugin
+     * in a state where no credential fields apply.
+     *
+     * @param mixed $auth_type
+     * @return string Either 'key' or 'token'.
+     */
+    public static function normalize_auth_type($auth_type): string
+    {
+        return $auth_type === 'key' ? 'key' : 'token';
     }
 }
