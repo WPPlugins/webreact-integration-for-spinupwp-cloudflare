@@ -15,6 +15,7 @@ delete_option('spinupwp_cf_api_key');
 delete_option('spinupwp_cf_api_key_legacy');
 delete_option('spinupwp_cf_auth_type');
 delete_option('spinupwp_cf_purge_enabled');
+delete_option('spinupwp_cf_account_id');
 
 // Matches SpinupwpCf_Cloudflare_Service::VERIFY_TRANSIENT; this file runs
 // standalone, so the plugin's classes are not loaded here.

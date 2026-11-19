@@ -4,7 +4,7 @@ Tags: cloudflare, cache, spinupwp, purge, performance
 Requires at least: 5.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.2.0
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -59,6 +59,10 @@ All API requests use HTTPS and verify SSL certificates. All output is escaped, a
 2. Create Token with "Cache Purge" permissions
 3. Copy the token and paste into plugin settings
 
+**Using an account-owned API token:**
+
+Tokens created under Manage Account > Account API Tokens belong to the account rather than to a user, and start with `cfat_`. Cloudflare can only verify these together with the account they belong to, so also fill in the Cloudflare Account ID (shown in the right sidebar of the zone overview, below the Zone ID). Leave the Account ID empty for tokens created under your user profile.
+
 **Using an API Key (Legacy):**
 
 1. Go to Cloudflare Profile > API Tokens
@@ -82,6 +86,9 @@ No, you can only choose one authentication method at a time via the settings dro
 = What happens if credentials are invalid? =
 The settings page and the Site Health screen both report the error message Cloudflare returned, and the "Purge Cloudflare Cache" button will not appear in the admin bar.
 
+= My account-owned token works for purging, but the connection check says it is invalid =
+Account-owned tokens (starting with `cfat_`) can only be verified with the Cloudflare account ID. Enter it in the Cloudflare Account ID field. Purging never depended on this check, so purges kept working in the meantime.
+
 = Does checking the connection slow down my site? =
 No. The result of a credential check is cached for 12 hours, and the admin bar only performs a local check for whether credentials are filled in. Use the "Test connection" button to force a fresh check.
 
@@ -92,6 +99,11 @@ Purging is a full page navigation, which would discard unsaved changes. Since Wo
 No, each purge request is sent directly to Cloudflare.
 
 == Changelog ==
+
+= 1.3.0 =
+* Added: optional Cloudflare Account ID setting (`spinupwp_cf_account_id`); when set, account-owned tokens are verified against the account token endpoint, and user-owned tokens keep using the user endpoint
+* Fixed: account-owned API tokens (`cfat_`) were reported as invalid on the settings page and in Site Health, although purging with them worked
+* Changed: an account-owned token without an account ID now gets a message saying the account ID is needed, instead of Cloudflare's generic "Invalid API Token"
 
 = 1.2.0 =
 * Tested up to WordPress 7.1
@@ -121,6 +133,9 @@ No, each purge request is sent directly to Cloudflare.
 * Initial release with API Key authentication
 
 == Upgrade Notice ==
+
+= 1.3.0 =
+Supports account-owned Cloudflare API tokens. If your token starts with `cfat_`, fill in the new Cloudflare Account ID setting so the connection check and Site Health report it as valid.
 
 = 1.2.0 =
 Compatible with WordPress 7.1. Removes a Cloudflare API request that ran on every page load, and adds a capability check to cache purging that previously allowed any logged-in user to purge your zone. Recommended for all users.

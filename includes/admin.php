@@ -21,6 +21,9 @@ add_action('admin_init', function () {
         'sanitize_callback' => ['SpinupwpCf_Settings_DTO', 'normalize_auth_type'],
     ]);
     register_setting('spinupwp_cf', 'spinupwp_cf_purge_enabled', ['sanitize_callback' => 'rest_sanitize_boolean']);
+    register_setting('spinupwp_cf', 'spinupwp_cf_account_id', [
+        'sanitize_callback' => ['SpinupwpCf_Settings_DTO', 'normalize_account_id'],
+    ]);
 });
 
 /**
@@ -131,6 +134,15 @@ add_action('admin_menu', function () {
                             <th scope="row"><?php esc_html_e('Cloudflare API Token', 'webreact-integration-for-spinupwp-cloudflare'); ?></th>
                             <td><input type="password" name="spinupwp_cf_api_key" value="<?php echo esc_attr($settings->api_token); ?>" class="regular-text"></td>
                         </tr>
+                        <tr id="cf-account-id-row" style="display: <?php echo $settings->auth_type === 'token' ? 'table-row' : 'none'; ?>;">
+                            <th scope="row"><?php esc_html_e('Cloudflare Account ID', 'webreact-integration-for-spinupwp-cloudflare'); ?></th>
+                            <td>
+                                <input type="text" name="spinupwp_cf_account_id" value="<?php echo esc_attr($settings->account_id); ?>" class="regular-text">
+                                <p class="description">
+                                    <?php esc_html_e('Required for account-owned API tokens (they start with "cfat_"). Leave empty for tokens created under your user profile.', 'webreact-integration-for-spinupwp-cloudflare'); ?>
+                                </p>
+                            </td>
+                        </tr>
                         <tr>
                             <th scope="row"><?php esc_html_e('Purge Cloudflare', 'webreact-integration-for-spinupwp-cloudflare'); ?></th>
                             <td><input type="checkbox" name="spinupwp_cf_purge_enabled" value="1" <?php checked($settings->purge_enabled); ?>></td>
@@ -159,12 +171,14 @@ add_action('admin_menu', function () {
                     const emailRow = document.getElementById('cf-email-row');
                     const apiKeyRow = document.getElementById('cf-api-key-row');
                     const apiTokenRow = document.getElementById('cf-api-token-row');
+                    const accountIdRow = document.getElementById('cf-account-id-row');
 
                     function toggleAuthFields() {
                         const isKeyAuth = authTypeSelect.value === 'key';
                         emailRow.style.display = isKeyAuth ? 'table-row' : 'none';
                         apiKeyRow.style.display = isKeyAuth ? 'table-row' : 'none';
                         apiTokenRow.style.display = isKeyAuth ? 'none' : 'table-row';
+                        accountIdRow.style.display = isKeyAuth ? 'none' : 'table-row';
                     }
 
                     authTypeSelect.addEventListener('change', toggleAuthFields);

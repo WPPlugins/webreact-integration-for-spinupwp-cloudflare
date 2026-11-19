@@ -185,11 +185,48 @@ final class SpinupwpCf_Cloudflare_Service
      * Tokens scoped to cache purging alone cannot read zone details, so this
      * uses the token endpoint rather than a zone lookup.
      *
+     * User-owned tokens verify at `user/tokens/verify`. Account-owned tokens
+     * are rejected there and only verify at
+     * `accounts/{account_id}/tokens/verify`. Each endpoint rejects the other
+     * kind, so the endpoint is chosen per token rather than by whether an
+     * account ID happens to be set:
+     *
+     * - `cfat_` tokens are account-owned: the account endpoint when an
+     *   account ID is set, otherwise a message asking for one.
+     * - Other tokens try the user endpoint first. Account tokens created
+     *   before Cloudflare introduced the `cfat_` prefix carry no prefix, so
+     *   when that fails and an account ID is set, the account endpoint is
+     *   tried as well.
+     *
      * @return true|WP_Error
      */
     private function verify_token()
     {
-        $response = $this->request('GET', 'user/tokens/verify');
+        $has_account   = $this->settings->account_id !== '';
+        $account_token = strpos($this->settings->api_token, 'cfat_') === 0;
+
+        if ($account_token && $has_account) {
+            $response = $this->request('GET', $this->account_verify_path());
+        } else {
+            $response = $this->request('GET', 'user/tokens/verify');
+
+            if (is_wp_error($response) && $this->is_account_token_rejection($response)) {
+                return new WP_Error(
+                    'spinupwp_cf_account_id_required',
+                    __('This is an account-owned API token, which Cloudflare can only verify together with the account it belongs to. Enter the Cloudflare account ID in the settings. Cache purging itself is not affected.', 'webreact-integration-for-spinupwp-cloudflare')
+                );
+            }
+
+            if (is_wp_error($response) && $has_account) {
+                $account_response = $this->request('GET', $this->account_verify_path());
+
+                // Keep the user endpoint's error if both fail: for an
+                // unprefixed token that is the more likely explanation.
+                if (!is_wp_error($account_response)) {
+                    $response = $account_response;
+                }
+            }
+        }
 
         if (is_wp_error($response)) {
             return $response;
@@ -209,6 +246,36 @@ final class SpinupwpCf_Cloudflare_Service
         }
 
         return true;
+    }
+
+    /**
+     * Path of the account-owned token verification endpoint.
+     *
+     * @return string
+     */
+    private function account_verify_path(): string
+    {
+        return 'accounts/' . rawurlencode($this->settings->account_id) . '/tokens/verify';
+    }
+
+    /**
+     * Whether a failed user token check means an account-owned token was used.
+     *
+     * Cloudflare answers `user/tokens/verify` for an account-owned token with
+     * error 1000 ("Invalid API Token"), the same error a wrong token gets, so
+     * the `cfat_` prefix is what tells the two apart.
+     *
+     * @param WP_Error $error
+     * @return bool
+     */
+    private function is_account_token_rejection(WP_Error $error): bool
+    {
+        $data = $error->get_error_data();
+
+        return is_array($data)
+            && isset($data['cf_code'])
+            && (int) $data['cf_code'] === 1000
+            && strpos($this->settings->api_token, 'cfat_') === 0;
     }
 
     /**
@@ -287,7 +354,10 @@ final class SpinupwpCf_Cloudflare_Service
         return new WP_Error(
             'spinupwp_cf_api_error',
             $this->error_message($data, $code),
-            ['status' => $code]
+            [
+                'status'  => $code,
+                'cf_code' => $this->error_code($data),
+            ]
         );
     }
 
@@ -341,6 +411,26 @@ final class SpinupwpCf_Cloudflare_Service
     }
 
     /**
+     * Extract the first Cloudflare error code from an error response.
+     *
+     * @param mixed $data Decoded response body.
+     * @return int|null
+     */
+    private function error_code($data): ?int
+    {
+        if (is_array($data) && !empty($data['errors']) && is_array($data['errors'])) {
+            $errors = $data['errors'];
+            $first  = reset($errors);
+
+            if (is_array($first) && isset($first['code']) && is_numeric($first['code'])) {
+                return (int) $first['code'];
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Hash the current credentials so cached results can be tied to them.
      *
      * @return string
@@ -354,6 +444,7 @@ final class SpinupwpCf_Cloudflare_Service
                 $this->settings->email,
                 $this->settings->api_key,
                 $this->settings->api_token,
+                $this->settings->account_id,
             ])
         );
     }

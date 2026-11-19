@@ -24,6 +24,8 @@ final class SpinupwpCf_Settings_DTO
     public string $auth_type; // 'key' or 'token'
     /** @var bool */
     public bool $purge_enabled;
+    /** @var string */
+    public string $account_id; // Cloudflare account ID, needed to verify account-owned tokens
 
     /**
      * @param string $zone_id
@@ -32,8 +34,9 @@ final class SpinupwpCf_Settings_DTO
      * @param string $api_token
      * @param string $auth_type
      * @param bool   $purge_enabled
+     * @param string $account_id
      */
-    public function __construct($zone_id, $email, $api_key, $api_token, $auth_type, $purge_enabled)
+    public function __construct($zone_id, $email, $api_key, $api_token, $auth_type, $purge_enabled, $account_id = '')
     {
         $this->zone_id = (string) $zone_id;
         $this->email = (string) $email;
@@ -41,6 +44,7 @@ final class SpinupwpCf_Settings_DTO
         $this->api_token = (string) $api_token;
         $this->auth_type = self::normalize_auth_type($auth_type);
         $this->purge_enabled = (bool) $purge_enabled;
+        $this->account_id = self::normalize_account_id($account_id);
     }
 
     /**
@@ -65,8 +69,25 @@ final class SpinupwpCf_Settings_DTO
             $api_key,
             $api_token,
             $auth_type,
-            (bool) get_option('spinupwp_cf_purge_enabled', false)
+            (bool) get_option('spinupwp_cf_purge_enabled', false),
+            get_option('spinupwp_cf_account_id', '')
         );
+    }
+
+    /**
+     * Clean up a Cloudflare account ID.
+     *
+     * Account IDs are 32 hexadecimal characters. Surrounding whitespace is
+     * trimmed and the value is lowercased; anything else is left for the
+     * Cloudflare API to reject, so a typo shows up as an error instead of
+     * silently disappearing.
+     *
+     * @param mixed $account_id
+     * @return string
+     */
+    public static function normalize_account_id($account_id): string
+    {
+        return strtolower(trim(sanitize_text_field((string) $account_id)));
     }
 
     /**
