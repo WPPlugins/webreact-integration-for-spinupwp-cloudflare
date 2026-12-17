@@ -59,10 +59,7 @@ add_action('admin_bar_menu', function ($wp_admin_bar) {
         'id'     => 'cloudflare-purge',
         'title'  => __('Purge Cloudflare Cache', 'webreact-integration-for-spinupwp-cloudflare'),
         'parent' => $parent,
-        'href'   => wp_nonce_url(
-            admin_url('admin-post.php?action=purge_cloudflare_cache'),
-            'purge_cloudflare_cache'
-        ),
+        'href'   => spinupwp_cf_action_url('purge_cloudflare_cache'),
     ]);
 }, 101);
 

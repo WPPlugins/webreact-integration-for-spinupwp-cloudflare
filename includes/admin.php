@@ -27,6 +27,29 @@ add_action('admin_init', function () {
 });
 
 /**
+ * Build a nonce-protected admin-post URL for a one-off action.
+ *
+ * The timestamp makes every link unique, so a browser can never replay a
+ * stored redirect from an earlier click instead of running the action.
+ *
+ * @param string $action admin-post action, also used as the nonce action.
+ * @return string
+ */
+function spinupwp_cf_action_url(string $action): string
+{
+    return wp_nonce_url(
+        add_query_arg(
+            [
+                'action' => $action,
+                't'      => time(),
+            ],
+            admin_url('admin-post.php')
+        ),
+        $action
+    );
+}
+
+/**
  * Get the capability required to manage and purge the Cloudflare cache.
  *
  * @return string
@@ -157,7 +180,7 @@ add_action('admin_menu', function () {
                     <?php endforeach; ?>
                 </ul>
                 <p>
-                    <a class="button" href="<?php echo esc_url(wp_nonce_url(admin_url('admin-post.php?action=spinupwp_cf_test_connection'), 'spinupwp_cf_test_connection')); ?>">
+                    <a class="button" href="<?php echo esc_url(spinupwp_cf_action_url('spinupwp_cf_test_connection')); ?>">
                         <?php esc_html_e('Test connection', 'webreact-integration-for-spinupwp-cloudflare'); ?>
                     </a>
                     <span class="description">

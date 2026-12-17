@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Webreact integration for SpinupWP and Cloudflare
  * Description: Integrates SpinupWP with Cloudflare for cache purging.
- * Version: 1.3.0
+ * Version: 1.3.1
  * Author: Webreact
  * Requires at least: 5.2
  * Requires PHP: 7.4
@@ -16,7 +16,7 @@ if (!defined('ABSPATH')) {
 }
 
 if (!defined('SPINUPWP_CF_VERSION')) {
-    define('SPINUPWP_CF_VERSION', '1.3.0');
+    define('SPINUPWP_CF_VERSION', '1.3.1');
 }
 
 if (!defined('SPINUPWP_CF_SETTINGS_SLUG')) {

@@ -4,7 +4,7 @@ Tags: cloudflare, cache, spinupwp, purge, performance
 Requires at least: 5.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.3.0
+Stable tag: 1.3.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -100,6 +100,9 @@ No, each purge request is sent directly to Cloudflare.
 
 == Changelog ==
 
+= 1.3.1 =
+* Fixed: "Test connection" could keep showing an old failure after the settings were corrected, because the browser replayed a stored redirect from an earlier click; the test and purge links are now unique per page load
+
 = 1.3.0 =
 * Added: optional Cloudflare Account ID setting (`spinupwp_cf_account_id`); when set, account-owned tokens are verified against the account token endpoint, and user-owned tokens keep using the user endpoint
 * Fixed: account-owned API tokens (`cfat_`) were reported as invalid on the settings page and in Site Health, although purging with them worked
@@ -133,6 +136,9 @@ No, each purge request is sent directly to Cloudflare.
 * Initial release with API Key authentication
 
 == Upgrade Notice ==
+
+= 1.3.1 =
+The "Test connection" button and the admin bar purge item now always reach the server, instead of possibly showing a stored result from an earlier click.
 
 = 1.3.0 =
 Supports account-owned Cloudflare API tokens. If your token starts with `cfat_`, fill in the new Cloudflare Account ID setting so the connection check and Site Health report it as valid.
